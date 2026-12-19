@@ -1,0 +1,38 @@
+services:
+  koerelay:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: koerelay:latest
+    container_name: koerelay
+    restart: unless-stopped
+    ports:
+      # 默认仅绑定本机回环，防绕过 Nginx Proxy Manager 直接暴露 HTTP
+      - "127.0.0.1:8888:8888"
+    environment:
+      KOERELAY_CONFIG: /app/config.yaml
+      # 可选：用环境变量覆盖敏感配置，留空则完全读取 config.yaml
+      # KOERELAY_JWT_SECRET: ""
+      # KOERELAY_TG_API_ID: ""
+      # KOERELAY_TG_API_HASH: ""
+      # KOERELAY_TG_CHANNEL: ""
+      # KOERELAY_BACKUP_PASSWORD: ""
+    volumes:
+      # 配置与源码直接挂载：修改 config.yaml 或更新 koerelay/ 代码后只需 docker compose restart，无需重新构建镜像
+      - ./config.yaml:/app/config.yaml:ro
+      - ./koerelay:/app/koerelay:ro
+      - ./scripts:/app/scripts:ro
+      # SQLite 索引、TG Session 与封面缓存持久化目录（默认 stream_disk_cache_mb: 0 时音视频 0 字节落盘）
+      - ./data:/app/data
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+# 如果你的 Nginx Proxy Manager 跑在单独的 Docker 网络（例如 npm_network），可取消下方注释加入同一网络，
+# 然后在 NPM 中直接反代容器地址 http://koerelay:8888 ：
+# networks:
+#   default:
+#     name: npm_network
+#     external: true

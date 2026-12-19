@@ -1,0 +1,104 @@
+server:
+  host: "0.0.0.0"
+  port: 8888
+  public_base_url: "https://media.example.com"
+  auth_required: true
+  # 生产环境请替换为随机长字符串（或通过环境变量 KOERELAY_JWT_SECRET 注入）
+  jwt_secret: "CHANGE_ME_TO_A_LONG_RANDOM_SECRET"
+  jwt_expire_days: 30
+  directories_enabled: true
+  directories_label: "声优"
+
+users:
+  - username: "admin"
+    # 支持明文（仅本地配置）或 pbkdf2_sha256$<salt>$<hash>
+    password: "CHANGE_ME_PASSWORD"
+    group: "administrator"
+
+telegram:
+  api_id: 0
+  api_hash: ""
+  session_dir: "./data/sessions"
+  user_session_name: "user"
+  # 可选：拉进同一私人频道当管理员的 Bot Token 列表，用于分担并发音频流
+  bot_tokens: []
+  channel:
+    # 填入私人频道 ID（如 -1001234567890）或 @username
+    chat_id: ""
+    alias_tag: "TG精选"
+  flood_sleep_threshold: 60
+  history_batch_size: 100
+  history_batch_delay_sec: 1.2
+  # 每次启动与定时对账检查最近 N 条消息，自动同步离线期间的删除与编辑
+  reconcile_window: 200
+  reconcile_interval_sec: 180
+  # 每隔 N 秒自动跑一次全量频道核对，清理早期老帖的离线删除（0 表示仅手动触发）
+  full_reconcile_interval_sec: 21600
+  # false：只要配置了 bot_tokens，Bot 触发 FloodWait/常规报错时不回退转嫁给 user 主会话（仅协议强制 CDN 兜底）
+  allow_user_fallback_on_bot_flood: false
+
+storage:
+  db_path: "./data/koerelay.db"
+  cover_cache_dir: "./data/covers"
+  # 仅对封面缩略图设磁盘 LRU 上限；音视频本体始终 0 字节落盘
+  cover_disk_max_mb: 100
+  cover_mem_max_mb: 8
+  # 可选：当无 RJ 号作品或缺少封面时由网站端提供的默认兜底封面文件路径（例如 ./data/default_cover.jpg）
+  default_cover_path: ""
+  # 音视频 HTTP 206 Range 对齐块内存 LRU 缓存与预读（默认关闭磁盘缓存以保持 0 字节音视频落盘；含文件头防挤出保护）
+  stream_chunk_cache_mb: 128
+  stream_chunk_size_kb: 1024
+  stream_prefetch_blocks: 3
+  stream_disk_cache_dir: "./data/stream_cache"
+  # 设为 0 表示音视频分块不写磁盘（纯内存零落盘）；如希望跨重启省流量可自行调大（例如 2048 MB）
+  stream_disk_cache_mb: 0
+
+parser:
+  # 遇到以下标签/分隔线立即打包封存当前作品；#RJxxxxxx 也会自动封存并绑定番号
+  seal_markers:
+    - "#结束"
+    - "#end"
+    - "#done"
+    - "---"
+  # 遇到以下标签的纯文字消息整条忽略，不并入任何作品（适合频道公告、闲聊备注）
+  skip_markers:
+    - "#跳过"
+    - "#公告"
+    - "#ignore"
+    - "#skip"
+  cleanup_regexes:
+    - '(?im)^[ \t]*[-_=~─━]{3,}[ \t]*$'
+    - '(?im)^[ \t]*(?:解压密码|密码|提取码)\s*[:：].*$'
+    - '(?im)(?:https?://)?(?:t\.me|telegram\.me)/\S+'
+    - '(?im)(?<![A-Za-z0-9._%+-])@[A-Za-z0-9_]{3,}\b'
+
+metadata:
+  # 对识别出 RJ/BJ/VJ 编号的作品自动从 DLsite 补全官方标签、社团、声优、分级、发售日与兜底封面
+  dlsite_enabled: true
+  dlsite_locale: "zh-cn"
+  dlsite_proxy: ""
+  dlsite_concurrency: 2
+  dlsite_timeout_sec: 12.0
+  # 后台定期补全尚未拉取的编号作品（秒，0 表示仅同步触发与手动触发）
+  dlsite_poll_interval_sec: 300
+  # true：DLsite 抓取成功后优先用官方标题作为列表主标题，频道正文完整保留在作品简介（description）中供查看与检索
+  dlsite_overwrite_title: true
+  # true：频道自己发了图片封面时优先保留频道封面，没图再用 DLsite 封面兜底
+  dlsite_prefer_channel_cover: true
+
+curator:
+  # 专用投稿排版 Bot：接收你转发的外部作品图文与音轨，查 DLsite 并生成标准化预览，确认后零落盘直发私人频道
+  enabled: true
+  # 去 @BotFather 单独申请一个投稿 Bot Token，并拉入同一个私人频道授予“发布消息”管理员权限
+  bot_token: ""
+  # 必填白名单：仅允许列出的 Telegram 数字 User ID 使用（可私聊 @userinfobot 获取你自己的 ID）
+  admin_user_ids: []
+  session_name: "curator"
+  default_sort_by_name: true
+  send_delay_sec: 0.4
+  # 等待管理员输入标题/声优/标签的超时秒数，超时后自动恢复正常接收消息
+  input_timeout_sec: 600
+  # true：非白名单用户在私聊触发时礼貌提示一次（按 1 小时冷却防刷屏）；false：完全静默
+  reject_unauthorized_notice: true
+  # 可选：若填写加密口令（或设置环境变量 KOERELAY_BACKUP_PASSWORD），/backup 发往私聊的数据库包将使用 AES-256-CTR+HMAC 加密
+  backup_password: ""

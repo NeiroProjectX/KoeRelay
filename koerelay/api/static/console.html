@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>KoeRelay — 私人频道流媒体与库管控制台</title>
+  <meta name="theme-color" content="#F6F5F7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0C0C0F" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/static/favicon.png" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/static/console.css" />
+</head>
+<body>
+  <!-- 网页版顶部液态玻璃导航（在登录与主页顶部按需展示；Mini App 保留简洁控制栏） -->
+  <div id="gateView" class="app gate-wrap hidden">
+    <div class="gate-top-actions">
+      <button id="gateThemeBtn" class="nav-icon-btn theme-btn" type="button" title="切换深色/浅色模式" aria-label="切换深色/浅色模式">浅色</button>
+      <a class="nav-icon-btn web-only-inline" href="https://github.com/NeiroProjectX/KoeRelay" target="_blank" rel="noopener" title="查看 KoeRelay GitHub 仓库" aria-label="查看 KoeRelay GitHub 仓库">
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+    <div class="gate-glow" aria-hidden="true"></div>
+    <div class="gate-card-shell">
+      <div class="gate-box liquid-glass">
+        <div class="gate-emblem">
+          <img src="/static/brand-witch.jpg" alt="KoeRelay" />
+        </div>
+        <div class="gate-title">KoeRelay</div>
+        <div class="gate-sub">Telegram 私人频道流媒体与库管控制台</div>
+        <div id="gateHealthPill" class="gate-status">
+          <span class="dot warn" id="gateHealthDot" style="margin:0;"></span>
+          <span id="gateHealthText">正在检测网关连接...</span>
+        </div>
+        <div class="gate-chips web-only-flex" aria-hidden="true">
+          <span class="gate-feature-chip">MTProto 多 Bot 分流</span>
+          <span class="gate-feature-chip">第 0 块头缓存</span>
+          <span class="gate-feature-chip">Neiro / Kikoeru 协议</span>
+        </div>
+        <div id="gateMsg" class="gate-hint">请使用管理员账号密码登录，或在 Telegram 机器人内打开。</div>
+        <form id="webLoginForm" class="login-form hidden">
+          <label class="login-field">
+            <span class="login-label">管理员账号</span>
+            <input id="loginUserInput" class="input" autocomplete="username" placeholder="请输入用户名（如 admin）" required />
+          </label>
+          <label class="login-field">
+            <span class="login-label">登录密码</span>
+            <div class="pass-wrap">
+              <input id="loginPassInput" class="input" type="password" autocomplete="current-password" placeholder="请输入密码" required />
+              <button id="togglePassBtn" type="button" class="pass-eye" title="显示/隐藏密码" aria-label="显示/隐藏密码">显示</button>
+            </div>
+          </label>
+          <div id="loginErrorMsg" class="txt-danger hidden" style="font-size:12px;"></div>
+          <button id="loginSubmitBtn" class="btn primary full lg-btn" type="submit">进入控制台</button>
+        </form>
+      </div>
+      <footer class="site-footer gate-footer web-only-flex">
+        <span class="footer-brand">
+          <img class="footer-app-icon" src="/static/brand-witch.jpg" alt="KoeRelay" />
+          <span>KoeRelay · Copyright © 2026 Aizawa</span>
+        </span>
+        <nav class="footer-links">
+          <a href="https://github.com/NeiroProjectX/KoeRelay" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://neiroprojectx.github.io" target="_blank" rel="noopener">Neiro 客户端</a>
+        </nav>
+      </footer>
+    </div>
+  </div>
+
+  <div id="mainView" class="app hidden">
+    <header class="nav-shell">
+      <div class="topbar liquid-glass">
+        <div class="brand">
+          <span class="brand-mark">
+            <img src="/static/brand-witch.jpg" alt="KoeRelay" />
+          </span>
+          <div class="brand-text">
+            <span class="brand-title">KoeRelay</span>
+            <span class="brand-sub">库管与播放后台</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button id="themeToggleBtn" class="nav-icon-btn theme-btn" type="button" title="切换深色/浅色模式" aria-label="切换深色/浅色模式">浅色</button>
+          <a id="githubNavLink" class="nav-icon-btn nav-github" href="https://github.com/NeiroProjectX/KoeRelay" target="_blank" rel="noopener" title="GitHub 仓库 (NeiroProjectX/KoeRelay)" aria-label="GitHub 仓库">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          </a>
+          <button id="viewportModeBtn" class="nav-pill-link tg-fs-btn hidden" type="button" title="切换全屏或收起视图">全屏</button>
+          <div id="adminBadge" class="admin-badge">管理员</div>
+          <button id="webLogoutBtn" class="nav-pill-link hidden" type="button">退出</button>
+        </div>
+        <div id="navProgressBar" class="nav-progress" aria-hidden="true"></div>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="works">作品目录</button>
+      <button class="tab-btn" data-tab="audit">体检整理 <span id="auditTabBadge" class="tab-pill hidden">0</span></button>
+      <button class="tab-btn" data-tab="system">系统运维</button>
+    </div>
+
+    <!-- Tab 1: 作品目录 -->
+    <section id="tabWorks">
+      <div class="search-row">
+        <div class="input-wrap">
+          <span class="input-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+            </svg>
+          </span>
+          <input id="searchInput" class="input with-icon" placeholder="搜索标题 / RJ号 / 社团 / 声优 / 标签" />
+          <button id="clearSearchBtn" class="clear-x" title="清空">×</button>
+        </div>
+        <select id="sortSelect" class="select" title="排序方式"></select>
+      </div>
+
+      <div class="scope-row">
+        <div class="seg">
+          <button class="seg-btn active" data-scope="rj">RJ 作品</button>
+          <button class="seg-btn" data-scope="non_rj">无番号</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div id="worksTotalLabel" class="total-label">共 0 部</div>
+          <div id="viewModeSeg" class="seg">
+            <button type="button" class="seg-btn active" data-view="list">列表</button>
+            <button type="button" class="seg-btn" data-view="grid">海报墙</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="quickFilterRow" class="quick-filters">
+        <button type="button" class="qf-chip active" data-qf="all">全部</button>
+        <button type="button" class="qf-chip" data-qf="video">含视频</button>
+        <button type="button" class="qf-chip" data-qf="sub">含歌词字幕</button>
+        <button type="button" class="qf-chip" data-qf="pending">待补全 DLsite</button>
+      </div>
+
+      <!-- 无番号 -> 声优目录原地钻取面包屑 -->
+      <div id="vaNavBar" class="va-nav-bar hidden">
+        <div class="va-nav-left">
+          <button id="vaBackBtn" class="text-btn" style="padding-left:0;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            返回声优
+          </button>
+          <span class="txt-muted">/</span>
+          <span id="vaNavTitle" class="va-nav-title"></span>
+        </div>
+        <div class="va-nav-actions">
+          <button id="vaMergeBtn" class="text-btn hidden" title="将多个散落单曲合并到同名合集">合并散落纯音频</button>
+          <button id="vaRenameBtn" class="text-btn muted">改名/合并</button>
+        </div>
+      </div>
+
+      <div id="worksList" class="list"></div>
+      <div id="worksPager" class="pager hidden">
+        <button id="prevPageBtn" class="btn sm">上一页</button>
+        <span id="pageLabel" class="total-label">1 / 1</span>
+        <button id="nextPageBtn" class="btn sm">下一页</button>
+      </div>
+    </section>
+
+    <!-- Tab 2: 体检整理 -->
+    <section id="tabAudit" class="hidden">
+      <div class="scope-row">
+        <div class="seg">
+          <button class="seg-btn active" data-audit="issues">异常与查重</button>
+          <button class="seg-btn" data-audit="circles">社团改名</button>
+          <button class="seg-btn" data-audit="vas">声优改名</button>
+        </div>
+        <span id="auditCountLabel" class="total-label">0 项</span>
+      </div>
+      <div id="auditBody" class="list"></div>
+    </section>
+
+    <!-- Tab 3: 系统运维（实时引擎遥测舱 + 动态环形仪表 + 节点分流矩阵） -->
+    <section id="tabSystem" class="hidden">
+      <div class="ops-cockpit panel">
+        <div class="ops-banner">
+          <div class="ops-banner-left">
+            <div class="ops-badge-row">
+              <span id="opsServiceDot" class="dot pulse"></span>
+              <span class="ops-title">实时引擎遥测舱</span>
+              <span id="opsUptimePill" class="ops-pill">运行中 -</span>
+            </div>
+            <div id="opsSubtitle" class="ops-sub">正在读取库容与进程遥测...</div>
+          </div>
+          <div class="ops-banner-right">
+            <button id="sysAutoPollBtn" type="button" class="btn xs">实时监测：关</button>
+            <button id="refreshSysBtn" type="button" class="btn xs primary">立即刷新</button>
+          </div>
+        </div>
+        <div id="opsGaugeGrid" class="ops-gauge-grid"></div>
+        <div class="ops-share-wrap">
+          <div class="ops-share-head">
+            <span>Bot 池 vs User 主会话分流均衡</span>
+            <span id="poolShareText" class="total-label">-</span>
+          </div>
+          <div id="poolShareBar" class="ops-share-bar">
+            <div id="poolShareBots" class="ops-share-seg bots" style="width:0%"></div>
+            <div id="poolShareUser" class="ops-share-seg user" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid kpi-grid-6">
+        <div class="kpi kpi-accent-red">
+          <div class="kpi-head"><span class="kpi-label">RJ 作品</span><span class="kpi-ico">◎</span></div>
+          <div id="kpiRj" class="kpi-val">-</div>
+          <div id="kpiRjSub" class="kpi-sub">-</div>
+        </div>
+        <div class="kpi kpi-accent-blue">
+          <div class="kpi-head"><span class="kpi-label">无番号归档</span><span class="kpi-ico">▤</span></div>
+          <div id="kpiNonRj" class="kpi-val">-</div>
+          <div id="kpiNonRjSub" class="kpi-sub">-</div>
+        </div>
+        <div class="kpi kpi-accent-emerald">
+          <div class="kpi-head"><span class="kpi-label">音视频轨数</span><span class="kpi-ico">♫</span></div>
+          <div id="kpiTracks" class="kpi-val">-</div>
+          <div id="kpiTracksSub" class="kpi-sub">-</div>
+        </div>
+        <div class="kpi kpi-accent-amber">
+          <div class="kpi-head"><span class="kpi-label">待查 DLsite</span><span class="kpi-ico">◈</span></div>
+          <div id="kpiPending" class="kpi-val">-</div>
+          <div id="kpiPendingSub" class="kpi-sub">-</div>
+        </div>
+        <div class="kpi kpi-accent-cyan">
+          <div class="kpi-head"><span class="kpi-label">节点分流吞吐</span><span class="kpi-ico">⇅</span></div>
+          <div id="kpiTraffic" class="kpi-val">-</div>
+          <div id="kpiTrafficSub" class="kpi-sub">-</div>
+        </div>
+        <div class="kpi kpi-accent-violet">
+          <div class="kpi-head"><span class="kpi-label">进程内存与库</span><span class="kpi-ico">⌘</span></div>
+          <div id="kpiHost" class="kpi-val">-</div>
+          <div id="kpiHostSub" class="kpi-sub">-</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="poolTitleSpan">TG 节点池状态</span>
+            <span id="poolHealthRibbon" class="ops-pill">就绪</span>
+          </div>
+          <span id="syncStatusTag" class="total-label"></span>
+        </div>
+        <div id="slotList" class="slot-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>缓存占存与宿主磁盘</span>
+          <div class="cache-quick-btns">
+            <button type="button" class="btn xs" data-clear-target="ram">清内存</button>
+            <button type="button" class="btn xs" data-clear-target="disk">清磁盘</button>
+            <button type="button" class="btn xs" data-clear-target="cover">清封面</button>
+          </div>
+        </div>
+        <div id="cacheBars" class="cache-bars-grid"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>维护操作与灾备</span>
+          <span id="syncWatermarkSpan" class="total-label">同步水位 -</span>
+        </div>
+        <div class="actions-grid ops-actions-grid">
+          <button id="syncIncBtn" class="btn sm">增量同步频道</button>
+          <button id="syncFullBtn" class="btn sm">全量核对频道</button>
+          <button id="enrichPendingBtn" class="btn sm">补全待查 DLsite</button>
+          <button id="cleanupDraftsBtn" class="btn sm">清理空草稿</button>
+          <button id="rebuildFtsBtn" class="btn sm">重建全文索引</button>
+          <button id="sendBackupBtn" class="btn sm">热备份发私聊</button>
+          <button id="downloadBackupBtn" class="btn sm">下载热备份到本地</button>
+          <button id="clearAllCacheBtn" class="btn sm danger">清空全部缓存</button>
+        </div>
+      </div>
+
+      <div class="panel ops-runtime-panel" style="margin-bottom:0;">
+        <img id="defaultCoverPreview" src="" alt="" class="ops-runtime-cover" />
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span id="defaultCoverStatus" style="font-size:12.5px;font-weight:700;">已配置默认兜底封面</span>
+            <span id="runtimePyBadge" class="ops-pill">Python -</span>
+          </div>
+          <div id="runtimeSummaryLine" style="font-size:12px;color:var(--hint);margin-top:4px;line-height:1.5;">-</div>
+        </div>
+      </div>
+    </section>
+
+    <footer id="mainFooter" class="site-footer web-only-flex">
+      <span class="footer-brand">
+        <img class="footer-app-icon" src="/static/brand-witch.jpg" alt="KoeRelay" />
+        <span>KoeRelay · Copyright © 2026 Aizawa</span>
+      </span>
+      <nav class="footer-links">
+        <a href="https://github.com/NeiroProjectX/KoeRelay" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://neiroprojectx.github.io" target="_blank" rel="noopener">Neiro 客户端</a>
+        <a href="https://github.com/NeiroProjectX/KoeRelay/blob/main/LICENSE" target="_blank" rel="noopener">开源协议</a>
+      </nav>
+    </footer>
+  </div>
+
+  <!-- 全库唯一「编辑入库作品」抽屉 -->
+  <div id="editBackdrop" class="sheet-backdrop" style="z-index:55;">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-head">
+        <div id="editSheetHeading" class="sheet-title">编辑作品</div>
+        <button id="closeSheetBtn" class="btn sm">关闭</button>
+      </div>
+
+      <div class="sheet-scroll">
+        <div class="sheet-preview">
+          <img id="editCoverImg" src="" alt="" />
+          <div style="min-width:0;flex:1;">
+            <div id="editMetaLine" class="card-meta" style="margin-bottom:2px;"></div>
+            <div id="editCoverNote" style="font-size:12px;font-weight:500;"></div>
+            <div id="coverSeg" class="cover-seg hidden"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="field-label"><span>作品标题</span></div>
+          <input id="editTitle" class="input" />
+        </div>
+
+        <div id="rjBindHintRow" class="hidden" style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--hint);padding:0 2px;">
+          <span>当前为无番号归档（已精简 RJ 字段）</span>
+          <button type="button" id="revealRjBtn" class="text-btn">绑定 RJ 番号</button>
+        </div>
+
+        <div id="rjFieldsBox" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="two-col">
+            <div>
+              <div class="field-label">
+                <span>番号</span>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button type="button" id="markDlsiteDoneBtn" class="text-btn ok hidden" style="padding:0;">标为已补全</button>
+                  <button type="button" id="enrichWorkBtn" class="text-btn" style="padding:0;">重查 DLsite</button>
+                </div>
+              </div>
+              <input id="editRj" class="input" placeholder="如 RJ01225916" />
+            </div>
+            <div>
+              <div class="field-label"><span>年龄分级</span></div>
+              <div class="seg" style="width:100%;">
+                <button type="button" class="seg-btn active" id="ageR18Btn" style="flex:1;">R18 成人</button>
+                <button type="button" class="seg-btn" id="ageGenBtn" style="flex:1;">全年龄</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="field-label"><span>发售日期（可选）</span></div>
+            <input id="editReleaseDate" class="input" placeholder="如 2024-08-15" />
+          </div>
+        </div>
+
+        <div id="dirModeCard" class="entity-card hidden">
+          <div class="entity-head">
+            <div class="entity-title-wrap">
+              <span class="dot" style="margin-right:0;background:#6b9fff;"></span>
+              <span class="entity-title">目录层级</span>
+              <span id="dirModeHint" class="txt-muted entity-sub-ellipsis">默认自动</span>
+            </div>
+          </div>
+          <div class="seg" style="width:100%;">
+            <button type="button" class="seg-btn active" data-dir-mode="auto" style="flex:1;">默认自动</button>
+            <button type="button" class="seg-btn" data-dir-mode="flat" style="flex:1;">声优平铺</button>
+            <button type="button" class="seg-btn" data-dir-mode="subfolder" style="flex:1;">放入子文件夹</button>
+          </div>
+          <div id="dirFolderWrap" class="hidden" style="display:flex;flex-direction:column;gap:5px;">
+            <div class="field-label" style="margin-bottom:0;">
+              <span>子文件夹名称</span>
+              <span class="total-label">支持与声优同名</span>
+            </div>
+            <input id="editDirFolderName" class="input" style="background:var(--bg);" placeholder="留空则沿用当前作品标题" />
+          </div>
+        </div>
+
+        <div class="entity-card">
+          <div class="entity-head">
+            <div class="entity-title-wrap">
+              <span class="dot warn" style="margin-right:0;"></span>
+              <span class="entity-title">制作社团</span>
+              <span id="circleStatusTag" class="txt-warn entity-sub-ellipsis"></span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;white-space:nowrap;">
+              <button type="button" id="clearCircleBtn" class="text-btn muted hidden">清空</button>
+              <button type="button" id="toggleCircleSuggestBtn" class="text-btn warn">常用社团</button>
+            </div>
+          </div>
+          <input id="editCircle" class="input" style="background:var(--bg);" placeholder="输入社团名（无社团可留空）" />
+          <div id="circleSuggestWrap" class="suggest-wrap hidden">
+            <div class="total-label">点击一键填入社团：</div>
+            <div id="circleSuggestChips" class="chips"></div>
+          </div>
+        </div>
+
+        <div class="entity-card">
+          <div class="entity-head">
+            <div class="entity-title-wrap">
+              <span class="dot accent" style="margin-right:0;"></span>
+              <span class="entity-title">声优 / 歌手</span>
+              <span id="vaCountBadge" class="txt-rj" style="font-size:12px;white-space:nowrap;flex-shrink:0;">0 位</span>
+            </div>
+            <button type="button" id="toggleVaSuggestBtn" class="text-btn">快捷选用</button>
+          </div>
+          <div id="editVaChips" class="chips"></div>
+          <div class="inline-add">
+            <input id="newVaInput" class="input" placeholder="输入新增声优，回车或点添加" />
+            <button type="button" id="addVaBtn" class="btn sm">添加</button>
+          </div>
+          <div id="vaSuggestWrap" class="suggest-wrap hidden">
+            <div class="total-label">已有声优库（点击加入）：</div>
+            <div id="vaSuggestChips" class="chips"></div>
+          </div>
+        </div>
+
+        <div class="entity-card">
+          <div class="entity-head">
+            <div class="entity-title-wrap">
+              <span class="dot" style="margin-right:0;"></span>
+              <span class="entity-title">内容标签</span>
+              <span id="tagCountBadge" class="txt-ok" style="font-size:12px;white-space:nowrap;flex-shrink:0;">0 个</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;white-space:nowrap;">
+              <button type="button" id="clearTagsBtn" class="text-btn muted hidden">清空</button>
+              <button type="button" id="toggleTagSuggestBtn" class="text-btn ok">常用标签</button>
+            </div>
+          </div>
+          <div id="editTagChips" class="chips"></div>
+          <div class="inline-add">
+            <input id="newTagInput" class="input" placeholder="输入新标签（空格分隔可批量），回车添加" />
+            <button type="button" id="addTagBtn" class="btn sm">添加</button>
+          </div>
+          <div id="tagSuggestWrap" class="suggest-wrap hidden">
+            <div class="total-label">常用标签推荐（点击加入）：</div>
+            <div id="tagSuggestChips" class="chips"></div>
+          </div>
+        </div>
+
+        <div class="entity-card">
+          <div class="entity-head">
+            <span class="entity-title">媒体音轨（<span id="trackCountSpan">0</span>）</span>
+            <button type="button" id="toggleTracksBtn" class="text-btn hidden">展开全部</button>
+          </div>
+          <div id="audioPreviewBox" class="audio-bar hidden">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span id="audioPreviewTitle" style="font-size:12px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+              <button type="button" id="stopAudioBtn" class="text-btn muted">停止</button>
+            </div>
+            <audio id="audioPlayer" class="hidden" controls preload="metadata"></audio>
+            <video id="videoPlayer" class="hidden" controls playsinline preload="metadata"></video>
+          </div>
+          <div id="trackListBox" class="track-list"></div>
+        </div>
+
+        <div>
+          <div id="deleteActionRow">
+            <button type="button" id="deleteWorkBtn" class="btn danger full">删除该作品</button>
+          </div>
+          <div id="deleteConfirmBox" class="delete-box hidden">
+            <label class="check-row">
+              <input id="delChannelCheck" type="checkbox" />
+              <span>同时删除频道内的原始消息（不可恢复）</span>
+            </label>
+            <div class="actions-grid">
+              <button type="button" id="cancelDeleteBtn" class="btn sm">取消</button>
+              <button type="button" id="confirmDeleteBtn" class="btn danger-solid sm">确认永久删除</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sheet-foot" style="flex-direction:column;gap:8px;align-items:stretch;">
+        <label class="check-row" style="margin:0;">
+          <input id="syncChannelCheck" type="checkbox" checked />
+          <span>同步更新 Telegram 频道原帖文案</span>
+        </label>
+        <button id="saveWorkBtn" class="btn primary full">保存修改</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 重命名/合并实体抽屉 -->
+  <div id="renameBackdrop" class="sheet-backdrop" style="z-index:60;">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-head">
+        <div id="renameTitle" class="sheet-title">重命名 / 合并</div>
+        <button id="closeRenameBtn" class="btn sm">关闭</button>
+      </div>
+      <div class="sheet-scroll">
+        <div>
+          <div class="field-label"><span>原名称</span></div>
+          <input id="renameOldInput" class="input" disabled />
+        </div>
+        <div>
+          <div class="field-label"><span>新名称（若目标已存在则自动合并）</span></div>
+          <input id="renameNewInput" class="input" placeholder="输入目标名称" />
+        </div>
+        <label id="rememberAliasRow" class="check-row">
+          <input id="rememberAliasCheck" type="checkbox" checked />
+          <span>记住为长期声优别名（后续新稿自动归类）</span>
+        </label>
+      </div>
+      <div class="sheet-foot">
+        <button id="confirmRenameBtn" class="btn primary full">确认修改</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="lyricsPanel" class="lyrics-panel hidden">
+    <div class="lyrics-head">
+      <span id="lyricsFileLabel">歌词预览</span>
+      <button id="closeLyricsBtn" type="button" class="text-btn muted" style="padding:0;">收起</button>
+    </div>
+    <div id="lyricsScroll" class="lyrics-scroll"></div>
+  </div>
+
+  <div id="miniPlayerBar" class="mini-player liquid-glass hidden">
+    <div class="mp-top">
+      <img id="mpCoverImg" class="mp-cover" src="" alt="" title="点击展开播放台" />
+      <div id="mpInfoOpen" class="mp-info" style="cursor:pointer;" title="点击展开播放台">
+        <div id="mpTrackTitle" class="mp-title">-</div>
+        <div id="mpWorkTitle" class="mp-sub">-</div>
+      </div>
+      <div class="mp-ctrl">
+        <button id="mpPrevBtn" type="button" class="btn xs">上一首</button>
+        <button id="mpToggleBtn" type="button" class="btn xs primary">播放</button>
+        <button id="mpNextBtn" type="button" class="btn xs">下一首</button>
+        <button id="mpLyricsBtn" type="button" class="btn xs hidden">歌词</button>
+        <button id="mpExpandBtn" type="button" class="btn xs" title="展开播放台">详情</button>
+        <button id="mpCloseBtn" type="button" class="btn xs">×</button>
+      </div>
+    </div>
+    <div class="mp-seek">
+      <span id="mpCurTime">00:00</span>
+      <input id="mpProgressRange" type="range" min="0" max="1000" value="0" />
+      <span id="mpDurTime">00:00</span>
+    </div>
+    <audio id="globalAudioEl" preload="metadata"></audio>
+  </div>
+
+  <!-- 全屏播放台抽屉 -->
+  <div id="nowPlayingBackdrop" class="sheet-backdrop" style="z-index:65;">
+    <div class="sheet np-sheet" onclick="event.stopPropagation()">
+      <img id="npAmbientBg" class="np-ambient-bg" src="" alt="" aria-hidden="true" />
+      <div class="np-ambient-scrim" aria-hidden="true"></div>
+      <div class="sheet-head" style="position:relative;z-index:2;background:transparent;border-bottom-color:var(--border);">
+        <div class="sheet-title" style="font-size:14px;">正在播放</div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button id="npEditWorkBtn" type="button" class="btn xs">编辑作品</button>
+          <button id="closeNpBtn" type="button" class="btn xs">收起</button>
+        </div>
+      </div>
+      <div class="sheet-scroll np-body">
+        <div class="np-hero">
+          <img id="npCoverImg" class="np-cover" src="" alt="" />
+          <div class="np-meta">
+            <div id="npTrackTitle" class="np-track-title">-</div>
+            <div id="npWorkTitle" class="np-work-title">-</div>
+            <div id="npSubMeta" class="np-sub-meta"></div>
+          </div>
+        </div>
+        <div class="np-controls-card">
+          <div class="mp-seek">
+            <span id="npCurTime">00:00</span>
+            <input id="npProgressRange" type="range" min="0" max="1000" value="0" />
+            <span id="npDurTime">00:00</span>
+          </div>
+          <div class="np-btn-row">
+            <button id="npSpeedBtn" type="button" class="btn xs">1.0x</button>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button id="npPrevBtn" type="button" class="btn sm">上一首</button>
+              <button id="npToggleBtn" type="button" class="btn primary" style="min-width:86px;">播放</button>
+              <button id="npNextBtn" type="button" class="btn sm">下一首</button>
+            </div>
+            <div class="seg" style="padding:2px;">
+              <button id="npTabQueueBtn" type="button" class="seg-btn active" style="padding:4px 8px;">队列</button>
+              <button id="npTabLyricsBtn" type="button" class="seg-btn" style="padding:4px 8px;">歌词</button>
+            </div>
+          </div>
+        </div>
+        <div id="npQueueBox" class="np-list-box"></div>
+        <div id="npLyricsBox" class="np-list-box hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="videoModal" class="sheet-backdrop" style="z-index:70;align-items:center;padding:12px;">
+    <div class="video-modal-box" onclick="event.stopPropagation()">
+      <div class="sheet-head">
+        <div id="videoModalTitle" class="sheet-title">视频播放</div>
+        <div style="display:flex;gap:6px;">
+          <button id="videoPrevBtn" type="button" class="btn xs">上一条</button>
+          <button id="videoNextBtn" type="button" class="btn xs">下一条</button>
+          <button id="closeVideoModalBtn" type="button" class="btn xs">关闭</button>
+        </div>
+      </div>
+      <video id="globalVideoEl" controls playsinline preload="metadata"></video>
+    </div>
+  </div>
+
+  <div id="edgeFadeTop" class="edge-fade-top" aria-hidden="true"></div>
+  <div id="edgeFadeBottom" class="edge-fade-bottom" aria-hidden="true"></div>
+  <div id="toast" class="toast"></div>
+
+  <script src="/static/console.js"></script>
+</body>
+</html>

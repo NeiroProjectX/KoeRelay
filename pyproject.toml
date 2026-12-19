@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "koerelay"
+version = "0.1.0"
+description = "Zero-media-disk Telegram curated channel streaming gateway compatible with Neiro/Kikoeru"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

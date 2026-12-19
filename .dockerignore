@@ -1,0 +1,14 @@
+.venv/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+data/
+config.yaml
+.env
+*.session
+*.session-journal
+*.db
+*.db-wal
+*.db-shm
+tests/
+.git/
